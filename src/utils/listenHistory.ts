@@ -60,3 +60,90 @@ export const clearListenHistory = async(): Promise<void> => {
   }
   await removeData(monthsKey)
 }
+
+const getRangeStart = (range: LX.ListenHistory.Range, now: number) => {
+  const date = new Date(now)
+  switch (range) {
+    case 'week': {
+      const day = date.getDay() || 7
+      date.setHours(0, 0, 0, 0)
+      date.setDate(date.getDate() - day + 1)
+      return date.getTime()
+    }
+    case 'month':
+      date.setDate(1)
+      date.setHours(0, 0, 0, 0)
+      return date.getTime()
+    case 'year':
+      date.setMonth(0, 1)
+      date.setHours(0, 0, 0, 0)
+      return date.getTime()
+    default:
+      return 0
+  }
+}
+
+const isEffective = (item: LX.ListenHistory.Item) => item.duration >= 30 || item.completed === 1
+
+export const getListenStats = async(range: LX.ListenHistory.Range): Promise<LX.ListenHistory.Summary> => {
+  const all = await getListenHistory()
+  const start = getRangeStart(range, Date.now())
+  const effective = all.filter(item => item.playedAt >= start && isEffective(item))
+
+  const totalDuration = effective.reduce((sum, item) => sum + item.duration, 0)
+  const activeDays = new Set(effective.map(item => new Date(item.playedAt).toDateString())).size
+
+  const singerCounts = new Map<string, number>()
+  for (const item of effective) {
+    singerCounts.set(item.singer, (singerCounts.get(item.singer) ?? 0) + 1)
+  }
+  let topSinger = ''
+  let topSingerCount = 0
+  for (const [singer, count] of singerCounts) {
+    if (count > topSingerCount) {
+      topSinger = singer
+      topSingerCount = count
+    }
+  }
+
+  const firstPlayed = new Map<string, number>()
+  for (const item of all) {
+    const key = `${item.source}:${item.id}`
+    const first = firstPlayed.get(key)
+    if (first == null || item.playedAt < first) firstPlayed.set(key, item.playedAt)
+  }
+
+  const songStats = new Map<string, LX.ListenHistory.Song>()
+  for (const item of effective) {
+    const key = `${item.source}:${item.id}`
+    let song = songStats.get(key)
+    if (!song) {
+      song = {
+        id: item.id,
+        source: item.source,
+        name: item.name,
+        singer: item.singer,
+        count: 0,
+        duration: 0,
+        firstPlayedAt: firstPlayed.get(key) ?? item.playedAt,
+        ratio: 0,
+      }
+      songStats.set(key, song)
+    }
+    song.count += 1
+    song.duration += item.duration
+  }
+
+  const songs = [...songStats.values()].sort((a, b) => b.count - a.count || b.duration - a.duration)
+  for (const song of songs) song.ratio = effective.length == 0 ? 0 : song.count / effective.length
+
+  return {
+    overview: {
+      totalDuration,
+      effectiveCount: effective.length,
+      dailyAverageDuration: activeDays == 0 ? 0 : Math.round(totalDuration / activeDays),
+      topSinger,
+    },
+    songs,
+  }
+}

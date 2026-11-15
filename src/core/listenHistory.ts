@@ -66,7 +66,9 @@ export const finalizeListenHistorySession = (completed = false) => {
   finished.item.duration = finished.accumulated
   finished.item.completed = completed || finished.nearEnd ? 1 : 0
   console.log('[listenHistory] saved', finished.item.name, finished.item.duration, finished.item.completed)
-  void appendListenHistory(finished.item)
+  void appendListenHistory(finished.item).then(() => {
+    global.state_event.listenHistoryUpdated()
+  })
 }
 
 const startOrResume = () => {
@@ -119,4 +121,5 @@ export const getListenHistoryItemCount = getListenHistoryCount
 export const clearAllListenHistory = async(): Promise<void> => {
   finalizeListenHistorySession()
   await clearListenHistory()
+  global.state_event.listenHistoryUpdated()
 }

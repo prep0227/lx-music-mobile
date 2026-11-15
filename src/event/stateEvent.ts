@@ -76,6 +76,10 @@ export class StateEvent extends Event {
     this.emit('playTempPlayListChanged', tempPlayList)
   }
 
+  listenHistoryUpdated() {
+    this.emit('listenHistoryUpdated')
+  }
+
   /**
    * 我的列表更新
    */

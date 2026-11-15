@@ -84,6 +84,31 @@ declare global {
     }
 
     namespace ListenHistory {
+      type Range = 'week' | 'month' | 'year' | 'all'
+
+      interface Overview {
+        totalDuration: number
+        effectiveCount: number
+        dailyAverageDuration: number
+        topSinger: string
+      }
+
+      interface Song {
+        id: string
+        source: string
+        name: string
+        singer: string
+        count: number
+        duration: number
+        firstPlayedAt: number
+        ratio: number
+      }
+
+      interface Summary {
+        overview: Overview
+        songs: Song[]
+      }
+
       interface Item {
         id: string
         source: string
