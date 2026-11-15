@@ -16,6 +16,7 @@ import { getSelectedManagedFolder, saveFontSize, saveViewPrevState, setSelectedM
 import { showPactModal as handleShowPactModal } from '@/navigation'
 import { hideDesktopLyricView } from '@/utils/nativeModules/lyricDesktop'
 import { getPersistedUriList, selectManagedFolder } from '@/utils/fs'
+import { finalizeListenHistorySession } from '@/core/listenHistory'
 
 
 const throttleSaveSetting = throttle(() => {
@@ -54,6 +55,7 @@ export const exitApp = (reason: string) => {
   console.log('Handle Exit App, Reason: ' + reason)
   if (isDestroying) return
   isDestroying = true
+  finalizeListenHistorySession()
   void Promise.all([
     hideDesktopLyric(),
     destroyPlayer(),

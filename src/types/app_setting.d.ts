@@ -132,6 +132,11 @@ declare global {
       'player.isSavePlayTime': boolean
 
       /**
+       * 是否记录听歌历史
+       */
+      'player.isEnableListenStats': boolean
+
+      /**
        * 音量大小
        */
       'player.volume': number

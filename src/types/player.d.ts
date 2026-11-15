@@ -82,5 +82,23 @@ declare global {
       }
 
     }
+
+    namespace ListenHistory {
+      interface Item {
+        id: string
+        source: string
+        name: string
+        singer: string
+        album: string
+        interval: string
+        meta: {
+          picUrl?: string
+        }
+        playedAt: number
+        duration: number
+        completed: 0 | 1
+        listId: string | null
+      }
+    }
   }
 }

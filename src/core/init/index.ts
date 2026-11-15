@@ -4,6 +4,7 @@ import initTheme from './theme'
 import initI18n from './i18n'
 import initUserApi from './userApi'
 import initPlayer from './player'
+import initListenHistory from './listenHistory'
 import dataInit from './dataInit'
 import initSync from './sync'
 import initCommonState from './common'
@@ -55,6 +56,8 @@ export default async() => {
   bootLog('Playback Service Registered.')
   await initPlayer(setting)
   bootLog('Player inited.')
+  initListenHistory()
+  bootLog('Listen history inited.')
   await dataInit(setting)
   bootLog('Data inited.')
   await initCommonState(setting)
