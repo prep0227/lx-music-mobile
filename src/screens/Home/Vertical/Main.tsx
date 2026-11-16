@@ -5,6 +5,7 @@ import SongList from '../Views/SongList'
 import Mylist from '../Views/Mylist'
 import Leaderboard from '../Views/Leaderboard'
 import ListenStats from '../Views/ListenStats'
+import AiRecommend from '../Views/AiRecommend'
 import Setting from '../Views/Setting'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
 import { createStyle } from '@/utils/tools'
@@ -177,6 +178,24 @@ const ListenStatsPage = () => {
   }, [])
   return visible ? component : null
 }
+const AiRecommendPage = () => {
+  const [visible, setVisible] = useState(commonState.navActiveId == 'nav_ai')
+  const component = useMemo(() => <AiRecommend />, [])
+  useEffect(() => {
+    const handleNavIdUpdate = (id: CommonState['navActiveId']) => {
+      if (id == 'nav_ai') {
+        requestAnimationFrame(() => {
+          setVisible(true)
+        })
+      }
+    }
+    global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
+    return () => {
+      global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
+    }
+  }, [])
+  return visible ? component : null
+}
 const SettingPage = () => {
   const [visible, setVisible] = useState(commonState.navActiveId == 'nav_setting')
   const component = useMemo(() => <Setting />, [])
@@ -203,7 +222,8 @@ const viewMap = {
   nav_top: 2,
   nav_love: 3,
   nav_stats: 4,
-  nav_setting: 5,
+  nav_ai: 5,
+  nav_setting: 6,
 }
 const indexMap = [
   'nav_search',
@@ -211,6 +231,7 @@ const indexMap = [
   'nav_top',
   'nav_love',
   'nav_stats',
+  'nav_ai',
   'nav_setting',
 ] as const
 
@@ -309,6 +330,9 @@ const Main = () => {
       </View>
       <View collapsable={false} key="nav_stats" style={styles.pageStyle}>
         <ListenStatsPage />
+      </View>
+      <View collapsable={false} key="nav_ai" style={styles.pageStyle}>
+        <AiRecommendPage />
       </View>
       <View collapsable={false} key="nav_setting" style={styles.pageStyle}>
         <SettingPage />

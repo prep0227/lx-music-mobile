@@ -77,6 +77,26 @@ declare global {
       'common.alwaysKeepStatusbarHeight': boolean
 
       /**
+       * AI 服务地址，OpenAI 兼容
+       */
+      'ai.apiBaseUrl': string
+
+      /**
+       * AI 服务密钥
+       */
+      'ai.apiKey': string
+
+      /**
+       * AI 模型名
+       */
+      'ai.model': string
+
+      /**
+       * 是否开启模型思考
+       */
+      'ai.enableThinking': boolean
+
+      /**
        * 主题id
        */
       'theme.id': string

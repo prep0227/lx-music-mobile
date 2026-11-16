@@ -73,6 +73,11 @@ const defaultSetting: LX.AppSetting = {
 
   'sync.enable': false,
 
+  'ai.apiBaseUrl': 'https://api.deepseek.com',
+  'ai.apiKey': '',
+  'ai.model': 'deepseek-flash',
+  'ai.enableThinking': false,
+
   // 'theme.id': 'blue_plus',
   'theme.id': 'green',
   'theme.lightId': 'green',

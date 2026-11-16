@@ -107,6 +107,7 @@ export const NAV_MENUS = [
   { id: 'nav_love', icon: 'love' },
   // { id: 'download', icon: 'download-2' },
   { id: 'nav_stats', icon: 'music_time' },
+  { id: 'nav_ai', icon: 'comment' },
   { id: 'nav_setting', icon: 'setting' },
 ] as const
 

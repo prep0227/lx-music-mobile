@@ -13,4 +13,69 @@ declare namespace LX {
     version: string
     desc: string
   }
+
+  namespace Ai {
+    interface ChatMessage {
+      role: 'system' | 'user' | 'assistant'
+      content: string
+    }
+
+    interface ChatOptions {
+      json?: boolean
+      temperature?: number
+      maxTokens?: number
+    }
+
+    interface ChatResult {
+      content: string
+      usage?: {
+        prompt_tokens?: number
+        completion_tokens?: number
+        total_tokens?: number
+      }
+    }
+
+    interface Intent {
+      title: string
+      queries: string[]
+      exclude: string[]
+      limit: number
+      summary: string
+      seeds: Array<{ name: string, singer: string }>
+    }
+
+    interface Candidate {
+      music: LX.Music.MusicInfoOnline
+      score: number
+    }
+
+    interface SongCardItem {
+      music: LX.Music.MusicInfo
+      reason?: string
+    }
+
+    interface SongCard {
+      title: string
+      summary: string
+      items: SongCardItem[]
+    }
+
+    interface Recommendation {
+      card: SongCard
+      intent: Intent
+      elapsed: {
+        intent: number
+        search: number
+        pick: number
+        total: number
+      }
+      candidateCount: number
+    }
+
+    interface TestResult {
+      ok: boolean
+      message?: string
+      elapsed?: number
+    }
+  }
 }
