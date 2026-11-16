@@ -5,7 +5,9 @@ import {
   appendListenHistory,
   clearListenHistory,
   getListenHistoryCount,
+  getListenSongCount,
 } from '@/utils/listenHistory'
+import { toast } from '@/utils/tools'
 
 interface Session {
   key: string
@@ -66,8 +68,10 @@ export const finalizeListenHistorySession = (completed = false) => {
   finished.item.duration = finished.accumulated
   finished.item.completed = completed || finished.nearEnd ? 1 : 0
   console.log('[listenHistory] saved', finished.item.name, finished.item.duration, finished.item.completed)
-  void appendListenHistory(finished.item).then(() => {
+  void appendListenHistory(finished.item).then(async() => {
     global.state_event.listenHistoryUpdated()
+    const count = await getListenSongCount(finished.item.id, finished.item.name, finished.item.singer)
+    if (count == 50 || count == 100) toast(global.i18n.t('listen_stats_milestone', { count }))
   })
 }
 

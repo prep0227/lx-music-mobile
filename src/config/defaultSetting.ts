@@ -21,6 +21,7 @@ const defaultSetting: LX.AppSetting = {
   'player.playQuality': '128k',
   'player.isSavePlayTime': false,
   'player.isEnableListenStats': true,
+  'player.isHideListenStatsAchievements': false,
   'player.volume': 1,
   'player.playbackRate': 1,
   'player.cacheSize': '1024',

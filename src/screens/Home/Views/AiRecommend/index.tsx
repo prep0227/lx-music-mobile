@@ -10,6 +10,7 @@ import { collectAiSong, enqueueAiCard, playAiCard, saveAiCardAsList } from '@/co
 import { chipGroups, collectChipNames, collectChipQueries } from '@/utils/aiChips'
 import { nameKey } from '@/utils/aiScore'
 import { pickSongs, recommend, searchCandidates } from '@/utils/aiRecommend'
+import { getBoardCard } from '@/core/aiBoard'
 import { createStyle, toast } from '@/utils/tools'
 
 const LIMITS = [10, 15, 20]
@@ -76,6 +77,28 @@ export default memo(() => {
       setCard(next)
       setBatch(batch + 1)
       if (!next.items.length) setError(t('ai__empty_result'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleBoard = async() => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const board = await getBoardCard(limit)
+      if (!board) {
+        setError(t('ai__empty_result'))
+        return
+      }
+      setCard(board)
+      setIntent(null)
+      setCandidates([])
+      setMeta({ elapsed: 0, candidateCount: board.items.length })
+      setBatch(0)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
     } finally {
       setBusy(false)
     }
@@ -165,6 +188,11 @@ export default memo(() => {
         ))}
       </View>
 
+      <View style={styles.boardRow}>
+        <Button style={[styles.boardButton, { backgroundColor: theme['c-button-background'] }]} disabled={busy} onPress={() => { void handleBoard() }}>
+          <Text size={11 * fontSize} color={theme['c-button-font']}>{t('ai__board')}</Text>
+        </Button>
+      </View>
       {stageText ? <Text size={12 * fontSize} color={theme['c-primary-font']} style={styles.stage}>{stageText}</Text> : null}
       {error ? (
         <TouchableOpacity style={[styles.error, { backgroundColor: theme['c-primary-light-700-alpha-500'] }]} onPress={() => { setError('') }}>
@@ -287,6 +315,17 @@ const styles = createStyle({
     paddingBottom: 4,
     borderRadius: 10,
     marginLeft: 6,
+  },
+  boardRow: {
+    flexDirection: 'row',
+    marginTop: 8,
+  },
+  boardButton: {
+    paddingLeft: 8,
+    paddingRight: 8,
+    paddingTop: 4,
+    paddingBottom: 4,
+    borderRadius: 4,
   },
   stage: {
     marginTop: 10,

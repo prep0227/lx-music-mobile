@@ -214,6 +214,15 @@ export const getListenStats = async(range: LX.ListenHistory.Range): Promise<LX.L
   return summarizeListenHistory(await getListenHistory(), getRangeStart(range, Date.now()))
 }
 
+export const getListenSongCount = async(id: string, name?: string, singer?: string): Promise<number> => {
+  const all = await getListenHistory()
+  return all.filter(item => {
+    if (!isEffectiveListenHistory(item)) return false
+    if (item.id == id) return true
+    return Boolean(name && item.name == name && (!singer || item.singer == singer))
+  }).length
+}
+
 export const getListenStatsForYear = async(year: number): Promise<LX.ListenHistory.Summary> => {
   const start = new Date(year, 0, 1).getTime()
   const end = new Date(year + 1, 0, 1).getTime()

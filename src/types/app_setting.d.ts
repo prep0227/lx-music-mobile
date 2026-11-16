@@ -157,6 +157,11 @@ declare global {
       'player.isEnableListenStats': boolean
 
       /**
+       * 隐藏排名、徽章与占比条
+       */
+      'player.isHideListenStatsAchievements': boolean
+
+      /**
        * 音量大小
        */
       'player.volume': number

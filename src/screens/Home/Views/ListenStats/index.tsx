@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, TouchableOpacity, View } from 'react-native'
 import Text from '@/components/common/Text'
 import { useFontSize } from '@/store/common/hook'
+import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { collectListenHistorySong, playListenHistorySongs } from '@/core/listenStatsActions'
@@ -9,6 +10,7 @@ import { formatPlayTime2 } from '@/utils/common'
 import { createStyle } from '@/utils/tools'
 import { getListenJourney, getListenStats } from '@/utils/listenHistory'
 import Extra from './Extra'
+import Milestones from './Milestones'
 
 const RANGES: LX.ListenHistory.Range[] = ['week', 'month', 'year', 'all']
 
@@ -36,6 +38,7 @@ export default memo(() => {
   const t = useI18n()
   const theme = useTheme()
   const fontSize = useFontSize()
+  const hideAchievements = useSettingValue('player.isHideListenStatsAchievements')
   const [range, setRange] = useState<LX.ListenHistory.Range>('week')
   const [tab, setTab] = useState<'songs' | 'artists' | 'albums'>('songs')
   const [summary, setSummary] = useState<LX.ListenHistory.Summary | null>(null)
@@ -197,6 +200,7 @@ export default memo(() => {
         ))}
       </View>
 
+      <Milestones />
       <View style={styles.tabBar}>
         {tabs.map(item => (
           <TouchableOpacity
@@ -217,13 +221,15 @@ export default memo(() => {
               const song = summary?.songs[index]
               if (song) handleSelectSong(song)
             }}>
-              <Text size={12 * fontSize} color={theme['c-font-label']}>{index + 1}</Text>
+              <Text size={12 * fontSize} color={theme['c-font-label']}>{hideAchievements ? '' : index + 1}</Text>
               <View style={styles.rowMain}>
                 <Text size={14 * fontSize} numberOfLines={1}>{item.name}</Text>
                 <Text size={11 * fontSize} color={theme['c-font-label']} numberOfLines={1}>{item.sub}</Text>
-                <View style={[styles.barBg, { backgroundColor: theme['c-primary-light-700-alpha-500'] }]}>
-                  <View style={[styles.barFill, { backgroundColor: theme['c-primary'], width: toPercent(item.ratio) }]} />
-                </View>
+                {!hideAchievements && (
+                  <View style={[styles.barBg, { backgroundColor: theme['c-primary-light-700-alpha-500'] }]}>
+                    <View style={[styles.barFill, { backgroundColor: theme['c-primary'], width: toPercent(item.ratio) }]} />
+                  </View>
+                )}
               </View>
               <Text size={12 * fontSize} color={theme['c-primary']}>{t('listen_stats_times', { count: item.count })}</Text>
             </TouchableOpacity>

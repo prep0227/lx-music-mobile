@@ -52,6 +52,16 @@ export const collectListenHistorySong = async(song: LX.ListenHistory.Song): Prom
   return true
 }
 
+export const playHistoryItem = async(item: LX.ListenHistory.Item): Promise<boolean> => {
+  const info = await findListenHistoryMusicInfo(item.id, item.source)
+  if (!info) {
+    toast(global.i18n.t('listen_stats_no_playable'))
+    return false
+  }
+  await playInfoList([info], 0)
+  return true
+}
+
 export const createAnnualPlaylist = async(year: number): Promise<number> => {
   const stats = await getListenStatsForYear(year)
   const infos: LX.Music.MusicInfo[] = []

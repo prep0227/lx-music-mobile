@@ -12,6 +12,7 @@ import { createStyle, toast } from '@/utils/tools'
 import { getListenStatsForYear } from '@/utils/listenHistory'
 import { exportListenHistoryCsv, exportListenHistoryJson, importListenHistory } from '@/utils/listenHistoryIO'
 import { exportAnnualReportSvg } from '@/utils/listenReport'
+import { getCoverPalette } from '@/utils/coverPalette'
 
 type Action = 'json' | 'csv' | 'import' | 'report'
 
@@ -77,6 +78,7 @@ export default memo(({ summary }: { summary: LX.ListenHistory.Summary | null }) 
     }).catch(() => { toast(t('listen_stats_export_fail'), 'long') })
   }
 
+  const palette = getCoverPalette(summary?.songs[0]?.name ?? 'LX Music')
   const peakHour = summary?.hourly.indexOf(Math.max(...(summary?.hourly ?? [0]))) ?? 0
   const topArtist = summary?.artists[0]?.name ?? '-'
   const topAlbum = summary?.albums[0]?.name ?? '-'
@@ -97,6 +99,13 @@ export default memo(({ summary }: { summary: LX.ListenHistory.Summary | null }) 
             <Text size={11 * fontSize} color={theme['c-font-label']}>{item.label}</Text>
             <Text size={13 * fontSize} numberOfLines={1}>{item.value}</Text>
           </View>
+        ))}
+      </View>
+
+      <Text size={16 * fontSize} color={theme['c-primary-font']} style={styles.title}>{t('listen_stats_palette')}</Text>
+      <View style={styles.palette}>
+        {palette.map((color, index) => (
+          <View key={index} style={[styles.paletteItem, { backgroundColor: color }]} />
         ))}
       </View>
 
@@ -163,6 +172,15 @@ const styles = createStyle({
     width: '50%',
     paddingTop: 4,
     paddingBottom: 4,
+  },
+  palette: {
+    flexDirection: 'row',
+    height: 32,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  paletteItem: {
+    flex: 1,
   },
   report: {
     padding: 10,

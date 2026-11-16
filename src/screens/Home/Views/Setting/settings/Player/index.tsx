@@ -3,6 +3,7 @@ import { memo } from 'react'
 import Section from '../../components/Section'
 import IsSavePlayTime from './IsSavePlayTime'
 import IsEnableListenStats from './IsEnableListenStats'
+import IsHideListenStatsAchievements from './IsHideListenStatsAchievements'
 import ListenHistoryClear from './ListenHistoryClear'
 import PlayHighQuality from './PlayHighQuality'
 import IsHandleAudioFocus from './IsHandleAudioFocus'
@@ -25,6 +26,7 @@ export default memo(() => {
     <Section title={t('setting_player')}>
       <IsSavePlayTime />
       <IsEnableListenStats />
+      <IsHideListenStatsAchievements />
       <ListenHistoryClear />
       <IsAutoCleanPlayedList />
       <IsHandleAudioFocus />
