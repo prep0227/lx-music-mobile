@@ -83,37 +83,52 @@ const getRangeStart = (range: LX.ListenHistory.Range, now: number) => {
   }
 }
 
-const isEffective = (item: LX.ListenHistory.Item) => item.duration >= 30 || item.completed === 1
+export const isEffectiveListenHistory = (item: LX.ListenHistory.Item) => item.duration >= 30 || item.completed === 1
 
-export const getListenStats = async(range: LX.ListenHistory.Range): Promise<LX.ListenHistory.Summary> => {
-  const all = await getListenHistory()
-  const start = getRangeStart(range, Date.now())
-  const effective = all.filter(item => item.playedAt >= start && isEffective(item))
+const getDateKey = (timestamp: number) => {
+  const date = new Date(timestamp)
+  const month = `${date.getMonth() + 1}`.padStart(2, '0')
+  const day = `${date.getDate()}`.padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
 
+const getStreakDays = (dates: Set<string>, now: number) => {
+  const cursor = new Date(now)
+  cursor.setHours(0, 0, 0, 0)
+  if (!dates.has(getDateKey(cursor.getTime()))) cursor.setDate(cursor.getDate() - 1)
+  let streak = 0
+  while (dates.has(getDateKey(cursor.getTime()))) {
+    streak++
+    cursor.setDate(cursor.getDate() - 1)
+  }
+  return streak
+}
+
+export const summarizeListenHistory = (
+  all: LX.ListenHistory.Item[],
+  start: number,
+  now = Date.now(),
+): LX.ListenHistory.Summary => {
+  const effective = all.filter(item => item.playedAt >= start && isEffectiveListenHistory(item))
+  const effectiveCount = effective.length
   const totalDuration = effective.reduce((sum, item) => sum + item.duration, 0)
-  const activeDays = new Set(effective.map(item => new Date(item.playedAt).toDateString())).size
-
-  const singerCounts = new Map<string, number>()
-  for (const item of effective) {
-    singerCounts.set(item.singer, (singerCounts.get(item.singer) ?? 0) + 1)
-  }
-  let topSinger = ''
-  let topSingerCount = 0
-  for (const [singer, count] of singerCounts) {
-    if (count > topSingerCount) {
-      topSinger = singer
-      topSingerCount = count
-    }
-  }
 
   const firstPlayed = new Map<string, number>()
+  let firstRecordAt: number | null = null
   for (const item of all) {
     const key = `${item.source}:${item.id}`
     const first = firstPlayed.get(key)
     if (first == null || item.playedAt < first) firstPlayed.set(key, item.playedAt)
+    if (firstRecordAt == null || item.playedAt < firstRecordAt) firstRecordAt = item.playedAt
   }
 
   const songStats = new Map<string, LX.ListenHistory.Song>()
+  const artistStats = new Map<string, LX.ListenHistory.NamedStat>()
+  const albumStats = new Map<string, LX.ListenHistory.NamedStat>()
+  const dailyStats = new Map<string, LX.ListenHistory.DailyStat>()
+  const activeDays = new Set<string>()
+  const hourly = new Array<number>(24).fill(0)
+
   for (const item of effective) {
     const key = `${item.source}:${item.id}`
     let song = songStats.get(key)
@@ -132,18 +147,90 @@ export const getListenStats = async(range: LX.ListenHistory.Range): Promise<LX.L
     }
     song.count += 1
     song.duration += item.duration
+
+    if (item.singer) {
+      const artist = artistStats.get(item.singer) ?? { name: item.singer, count: 0, duration: 0, ratio: 0 }
+      artist.count += 1
+      artist.duration += item.duration
+      artistStats.set(item.singer, artist)
+    }
+
+    if (item.album) {
+      const album = albumStats.get(item.album) ?? { name: item.album, count: 0, duration: 0, ratio: 0 }
+      album.count += 1
+      album.duration += item.duration
+      albumStats.set(item.album, album)
+    }
+
+    const dateKey = getDateKey(item.playedAt)
+    const daily = dailyStats.get(dateKey) ?? { date: dateKey, count: 0, duration: 0 }
+    daily.count += 1
+    daily.duration += item.duration
+    dailyStats.set(dateKey, daily)
+    activeDays.add(dateKey)
+    hourly[new Date(item.playedAt).getHours()] += 1
   }
 
+  const toNamedStat = (stat: LX.ListenHistory.NamedStat): LX.ListenHistory.NamedStat => ({
+    ...stat,
+    ratio: effectiveCount == 0 ? 0 : stat.count / effectiveCount,
+  })
   const songs = [...songStats.values()].sort((a, b) => b.count - a.count || b.duration - a.duration)
-  for (const song of songs) song.ratio = effective.length == 0 ? 0 : song.count / effective.length
+  for (const song of songs) song.ratio = effectiveCount == 0 ? 0 : song.count / effectiveCount
+  const artists = [...artistStats.values()].map(toNamedStat).sort((a, b) => b.count - a.count || b.duration - a.duration)
+  const albums = [...albumStats.values()].map(toNamedStat).sort((a, b) => b.count - a.count || b.duration - a.duration)
+  const daily = [...dailyStats.values()].sort((a, b) => a.date.localeCompare(b.date))
+
+  const allEffectiveDates = new Set(all.filter(isEffectiveListenHistory).map(item => getDateKey(item.playedAt)))
+  const completedCount = all.filter(item => item.completed === 1).length
+  const skipCount = all.filter(item => !isEffectiveListenHistory(item)).length
+  const newSongCount = songs.filter(song => song.firstPlayedAt >= start).length
 
   return {
     overview: {
       totalDuration,
-      effectiveCount: effective.length,
-      dailyAverageDuration: activeDays == 0 ? 0 : Math.round(totalDuration / activeDays),
-      topSinger,
+      effectiveCount,
+      dailyAverageDuration: activeDays.size == 0 ? 0 : Math.round(totalDuration / activeDays.size),
+      topSinger: artists[0]?.name ?? '',
     },
     songs,
+    artists,
+    albums,
+    hourly,
+    daily,
+    insights: {
+      completionRate: all.length == 0 ? 0 : completedCount / all.length,
+      repeatRate: effectiveCount == 0 ? 0 : 1 - songStats.size / effectiveCount,
+      explorationRate: songStats.size == 0 ? 0 : newSongCount / songStats.size,
+      skipRate: all.length == 0 ? 0 : skipCount / all.length,
+      streakDays: getStreakDays(allEffectiveDates, now),
+      firstRecordAt,
+    },
+  }
+}
+
+export const getListenStats = async(range: LX.ListenHistory.Range): Promise<LX.ListenHistory.Summary> => {
+  return summarizeListenHistory(await getListenHistory(), getRangeStart(range, Date.now()))
+}
+
+export const getListenJourney = async(source: string, id: string): Promise<LX.ListenHistory.Journey | null> => {
+  const records = (await getListenHistory())
+    .filter(item => item.source == source && item.id == id)
+    .sort((a, b) => b.playedAt - a.playedAt)
+  if (!records.length) return null
+
+  const effective = records.filter(isEffectiveListenHistory)
+  return {
+    key: `${source}:${id}`,
+    name: records[0].name,
+    singer: records[0].singer,
+    count: effective.length,
+    duration: effective.reduce((sum, item) => sum + item.duration, 0),
+    firstPlayedAt: records.reduce((min, item) => Math.min(min, item.playedAt), records[0].playedAt),
+    records: records.slice(0, 30).map(item => ({
+      playedAt: item.playedAt,
+      duration: item.duration,
+      completed: item.completed,
+    })),
   }
 }

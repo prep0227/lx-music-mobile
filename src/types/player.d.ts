@@ -104,9 +104,50 @@ declare global {
         ratio: number
       }
 
+      interface NamedStat {
+        name: string
+        count: number
+        duration: number
+        ratio: number
+      }
+
+      interface DailyStat {
+        date: string
+        count: number
+        duration: number
+      }
+
+      interface Insights {
+        completionRate: number
+        repeatRate: number
+        explorationRate: number
+        skipRate: number
+        streakDays: number
+        firstRecordAt: number | null
+      }
+
+      interface Journey {
+        key: string
+        name: string
+        singer: string
+        count: number
+        duration: number
+        firstPlayedAt: number
+        records: Array<{
+          playedAt: number
+          duration: number
+          completed: 0 | 1
+        }>
+      }
+
       interface Summary {
         overview: Overview
         songs: Song[]
+        artists: NamedStat[]
+        albums: NamedStat[]
+        hourly: number[]
+        daily: DailyStat[]
+        insights: Insights
       }
 
       interface Item {

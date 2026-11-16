@@ -430,7 +430,7 @@ npm run publish           # 只更新版本号与 CHANGELOG，不打包
 
 | 文档 | 主题 | 状态 |
 | --- | --- | --- |
-| `doc/secondary-dev-goals.md` | 听歌档案与 AI 音乐推荐的移动版目标、统计与推荐口径、分期验收 | M0–M1 已完成，下一步 M2 |
+| `doc/secondary-dev-goals.md` | 听歌档案与 AI 音乐推荐的移动版目标、统计与推荐口径、分期验收 | M0–M2 已完成，下一步 M3 |
 | `doc/android-dev-setup.md` | Windows 下的 JDK / Gradle / 签名 / 构建配置，模拟器与 Metro 调试链路，常见排查 | 环境已就绪，可构建可调试 |
 
 约定：
