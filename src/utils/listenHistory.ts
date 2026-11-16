@@ -108,8 +108,9 @@ export const summarizeListenHistory = (
   all: LX.ListenHistory.Item[],
   start: number,
   now = Date.now(),
+  end = Number.POSITIVE_INFINITY,
 ): LX.ListenHistory.Summary => {
-  const effective = all.filter(item => item.playedAt >= start && isEffectiveListenHistory(item))
+  const effective = all.filter(item => item.playedAt >= start && item.playedAt < end && isEffectiveListenHistory(item))
   const effectiveCount = effective.length
   const totalDuration = effective.reduce((sum, item) => sum + item.duration, 0)
 
@@ -211,6 +212,12 @@ export const summarizeListenHistory = (
 
 export const getListenStats = async(range: LX.ListenHistory.Range): Promise<LX.ListenHistory.Summary> => {
   return summarizeListenHistory(await getListenHistory(), getRangeStart(range, Date.now()))
+}
+
+export const getListenStatsForYear = async(year: number): Promise<LX.ListenHistory.Summary> => {
+  const start = new Date(year, 0, 1).getTime()
+  const end = new Date(year + 1, 0, 1).getTime()
+  return summarizeListenHistory(await getListenHistory(), start, Date.now(), end)
 }
 
 export const getListenJourney = async(source: string, id: string): Promise<LX.ListenHistory.Journey | null> => {

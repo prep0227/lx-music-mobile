@@ -8,6 +8,7 @@ import { collectListenHistorySong, playListenHistorySongs } from '@/core/listenS
 import { formatPlayTime2 } from '@/utils/common'
 import { createStyle } from '@/utils/tools'
 import { getListenJourney, getListenStats } from '@/utils/listenHistory'
+import Extra from './Extra'
 
 const RANGES: LX.ListenHistory.Range[] = ['week', 'month', 'year', 'all']
 
@@ -254,6 +255,7 @@ export default memo(() => {
             )}
           </View>
         ))}
+      <Extra summary={summary} />
     </ScrollView>
   )
 })
