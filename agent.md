@@ -168,6 +168,15 @@ RN 没有 CSS 变量。组件用 `const theme = useTheme()`，取 `theme['c-prim
 
 从 v1.9.2 起，APK **内置 9 个经验证可用的自定义源脚本**（`src/assets/builtinUserApis.ts`，压缩 base64），首次启动由 `src/utils/builtinUserApi.ts` 用 pako 解压写入 AsyncStorage；带版本号 `@builtin_user_apis_version`，版本变化时清理旧内置源重装，用户自建源不受影响。生成 / 验证 / 更新这套内置源见 `tools/builtin-sources/README.md`。注意这仍属于"自定义源脚本"，不是把官方 SDK 音源（酷我/酷狗等）的播放能力内置进来——后者在 mobile 依旧不可用。
 
+### 3.7.1 AI 推荐（音乐推荐页）与桌面端同步
+
+移动端 `utils/aiRecommend.ts` + `screens/Home/Views/AiRecommend/` 与桌面端 `renderer/utils/aiChat/` 是**同一套两阶段推荐契约的不同端实现**：模型只做意图解析与挑选写理由，搜索 / 打分 / 过滤 / 去重 / 播放全部本地完成；`utils/aiScore.ts` 与桌面端 `common/utils/aiScore.ts` 内容一致，改一端要同步另一端，并跑 `npm test`（11 项打分单测）。
+
+避坑（桌面端踩过并已修复，移动端已同步）：
+- **微调必须重新解析意图**：「更慢 / 更快 / 纯音乐」不能只在原 `intent.queries` 上追加关键词，因为参照曲目（seeds）带 0.5 固定加分，会一直占住前排，微调看起来毫无效果。正确做法是把方向词并入原始需求重走 `recommend()`，让模型给出符合新方向的 seeds。页面用 `lastDemand` / `lastChipQueries` ref 保存原始输入支持连续微调。
+- 榜单卡片（`getBoardCard`）没有 intent，不显示微调按钮。
+- `clearAiSearchCache()` 目前只定义未接线（桌面端同样如此），切换 AI 配置后缓存不失效属已知行为。
+
 ### 3.8 iOS 是模板壳，不可作为产品构建
 
 `ios/` 只有 RNN 模板（11 个文件），`AppIcon.appiconset/Contents.json` 是空的，没有 Podfile.lock。5 个自研原生模块**只有 Java 实现**，`MainApplication.java` 手工注册 `CachePackage` / `LyricPackage` / `UtilsPackage` / `CryptoPackage` / `UserApiPackage`。iOS 上 `NativeModules.UtilsModule` 等必然是 `undefined`。README 明确不计划支持 iOS。`package.json` 里的 `ios` 脚本不代表能跑。
@@ -355,8 +364,9 @@ RN 没有 CSS 变量。组件用 `const theme = useTheme()`，取 `theme['c-prim
 
 ```bash
 npm ci                    # 首次；Node >= 18（.nvmrc 为 v18，CI build-test 用 node 20）
-npm run lint              # 唯一自动化门禁，扫全仓 .js/.jsx/.ts/.tsx
+npm run lint              # 全仓静态检查，扫 .js/.jsx/.ts/.tsx
 npm run lint:fix          # 自动修格式；跑完看 diff，确认没把 async() 改成 async ()
+npm test                  # AI 推荐打分纯函数单测（11 项，零新依赖）
 npm run start             # Metro
 npm run dev               # react-native run-android --active-arch-only
 npm run build:theme       # 仅在改 createThemes.js 后需要
