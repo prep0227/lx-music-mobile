@@ -116,6 +116,9 @@ export type NAV_ID_Type = typeof NAV_MENUS[number]['id']
 export const LXM_FILE_EXT_RXP = ['json', 'lxmc', 'bin']
 export const USER_API_SOURCE_FILE_EXT_RXP = ['js']
 
+// 自定义源（含 APK 内置源）的 id 前缀。切换音源、播放时据此判断是否走 userApi 脚本。
+export const USER_API_ID_RXP = /^(user_api|builtin_)/
+
 export const MUSIC_TOGGLE_MODE = {
   listLoop: 'listLoop', // 列表循环
   random: 'random', // 列表随机
