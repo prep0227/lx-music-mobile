@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo, useRef, useState } from 'react'
 import { ScrollView, TouchableOpacity, View } from 'react-native'
 import Text from '@/components/common/Text'
 import Input from '@/components/common/Input'
@@ -9,11 +9,18 @@ import { useI18n } from '@/lang'
 import { collectAiSong, enqueueAiCard, playAiCard, saveAiCardAsList } from '@/core/aiRecommendActions'
 import { chipGroups, collectChipNames, collectChipQueries } from '@/utils/aiChips'
 import { nameKey } from '@/utils/aiScore'
-import { pickSongs, recommend, searchCandidates } from '@/utils/aiRecommend'
+import { pickSongs, recommend } from '@/utils/aiRecommend'
 import { getBoardCard } from '@/core/aiBoard'
 import { createStyle, toast } from '@/utils/tools'
 
 const LIMITS = [10, 15, 20]
+
+/** 微调方向并入原始需求的说法（与桌面端 ai-chat.md 保持一致） */
+const ADJUST_SUFFIX: Record<string, string> = {
+  slow: '，再慢一些，节奏更舒缓',
+  fast: '，节奏更快更有活力',
+  instrumental: '，尽量用纯音乐或器乐作品',
+}
 
 export default memo(() => {
   const t = useI18n()
@@ -31,6 +38,11 @@ export default memo(() => {
   const [blocked, setBlocked] = useState<string[]>([])
   const [batch, setBatch] = useState(0)
   const [meta, setMeta] = useState({ elapsed: 0, candidateCount: 0 })
+  // 微调需要在原始需求上重新解析意图，不能只在旧 queries 上追加关键词：
+  // 旧 seeds 带固定加分，会一直占住前排，微调看起来没有效果。
+  const lastDemand = useRef('')
+  const lastChipQueries = useRef<string[]>([])
+  const lastChipTitle = useRef('')
 
   const toggleChip = (id: string) => {
     setChips(prev => prev.includes(id) ? prev.filter(item => item != id) : [...prev, id])
@@ -49,6 +61,10 @@ export default memo(() => {
     setCard(null)
     setCandidates([])
     setBatch(0)
+    const demand = text.trim() || chipNames.join(' / ')
+    lastDemand.current = demand
+    lastChipQueries.current = chipQueries
+    lastChipTitle.current = chipNames.join(' / ')
     try {
       const { result, candidates: list } = await recommend(text, chipQueries, chipNames.join(' / '), {
         limit,
@@ -104,19 +120,33 @@ export default memo(() => {
     }
   }
 
-  const handleTune = async(extra: string) => {
-    if (!intent || busy) return
+  const handleTune = async(mode: string) => {
+    if (busy || !card) return
+    const suffix = ADJUST_SUFFIX[mode]
+    if (!suffix) return
     setBusy(true)
+    setError('')
+    // 把方向词并进原始需求重新解析意图，让模型给出符合新方向的参照曲目；
+    // 保留一次微调结果作为新的原始需求，支持连续微调。
+    const demand = `${lastDemand.current}${suffix}`
+    lastDemand.current = demand
     try {
-      const tuned = { ...intent, queries: [...intent.queries, extra], title: `${intent.title} · ${extra}` }
-      const list = await searchCandidates(tuned.queries, tuned.exclude, tuned.seeds, blocked)
-      const next = await pickSongs(tuned, list)
-      setIntent(tuned)
+      const { result, candidates: list } = await recommend(demand, lastChipQueries.current, lastChipTitle.current, {
+        limit,
+        blocked,
+        onStage: setStage,
+      })
+      setCard(result.card)
+      setIntent(result.intent)
       setCandidates(list)
-      setCard(next)
+      setMeta({ elapsed: result.elapsed.total, candidateCount: result.candidateCount })
       setBatch(0)
+      if (!result.card.items.length) setError(t('ai__empty_result'))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
     } finally {
       setBusy(false)
+      setStage('idle')
     }
   }
 
@@ -207,23 +237,23 @@ export default memo(() => {
           <Text size={10 * fontSize} color={theme['c-font-label']}>
             {t('ai__meta', { seconds: (meta.elapsed / 1000).toFixed(1), count: meta.candidateCount })}
           </Text>
-          <View style={styles.tuneRow}>
+          {intent ? <View style={styles.tuneRow}>
             <Text size={11 * fontSize} color={theme['c-font-label']}>{t('ai__tune')}</Text>
             {[
-              { id: 'slow', label: t('ai__tune_slow'), query: '更慢 舒缓' },
-              { id: 'fast', label: t('ai__tune_fast'), query: '更快 节奏感' },
-              { id: 'instrumental', label: t('ai__tune_instrumental'), query: '纯音乐' },
+              { id: 'slow', label: t('ai__tune_slow') },
+              { id: 'fast', label: t('ai__tune_fast') },
+              { id: 'instrumental', label: t('ai__tune_instrumental') },
             ].map(item => (
               <TouchableOpacity
                 key={item.id}
                 style={[styles.tuneButton, { backgroundColor: theme['c-primary-light-700-alpha-500'] }]}
                 disabled={busy}
-                onPress={() => { void handleTune(item.query) }}
+                onPress={() => { void handleTune(item.id) }}
               >
                 <Text size={11 * fontSize} color={theme['c-font']}>{item.label}</Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </View> : null}
           <View style={styles.actions}>
             {actions.map(action => (
               <Button key={action.id} style={[styles.action, { backgroundColor: theme['c-button-background'] }]} disabled={busy || !card.items.length} onPress={action.onPress}>
