@@ -4,6 +4,7 @@ import settingState from '@/store/setting/state'
 import BackgroundTimer from 'react-native-background-timer'
 import { fetchData } from './request'
 import { getUserApiList } from '@/utils/data'
+import { installBuiltinUserApis } from '@/utils/builtinUserApi'
 import { confirmDialog, openUrl, tipDialog } from '@/utils/tools'
 
 
@@ -252,5 +253,6 @@ export default async(setting: LX.AppSetting) => {
     }
   })
 
+  await installBuiltinUserApis()
   setUserApiList(await getUserApiList())
 }

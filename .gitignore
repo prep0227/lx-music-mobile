@@ -67,3 +67,8 @@ buck-out/
 
 # testing
 /coverage
+
+# 本地构建产物（APK 交付副本，不入源码仓库）
+/outputs/
+index.android.bundle
+/res/

@@ -73,6 +73,7 @@ index.js
 | 新增文案 | `src/lang/{zh-cn,zh-tw,en-us}.json`（R4） |
 | 改主题配色 | `src/theme/themes/createThemes.js` → `npm run build:theme` 生成 `themes.ts`，**不要手改 themes.ts**（R5） |
 | 新增音源 | `src/utils/musicSdk/<id>/` + `index.js` 三处注册 + `types/common.d.ts` 的 `OnlineSource` + 3 语言 `source_real_*`/`source_alias_*`（R6） |
+| 更新 APK 内置自定义源 | `tools/builtin-sources/`（extract→verify→generate）→ `src/assets/builtinUserApis.ts`，并递增 `src/utils/builtinUserApi.ts` 的 `BUILTIN_VERSION` |
 | 新增原生能力 | `src/utils/nativeModules/` 封装 + `android/app/src/main/java/cn/toside/music/mobile/` 实现 + `MainApplication.java` 注册包（R7） |
 | 播放器行为 | `src/core/player/`（业务）→ `src/plugins/player/`（TrackPlayer 适配）→ `src/core/init/player/`（事件胶水） |
 | 数据持久化 | `src/plugins/storage.ts`（KV，含分片）/`src/utils/data.ts`（业务读写/`storageDataPrefix` key 表）/`src/utils/fs.ts`（文件） |
@@ -161,9 +162,11 @@ RN 没有 CSS 变量。组件用 `const theme = useTheme()`，取 `theme['c-prim
 
 `src/plugins/storage.ts` 有自研分片：超过 500000 字符会切成 `@___PART_A___<key><i>`，主 key 存分片 key 数组；还要兼容 v1.4.0 前的旧格式 `@___PART___`。`android/gradle.properties` 里 `AsyncStorage_useNextStorage=true` 表示底层是 Room/SQLite。写迁移脚本时不能只 `getItem('@list__x')`。
 
-### 3.7 内置音源不提供播放 URL
+### 3.7 内置音源不提供播放 URL；APK 内置的是自定义源脚本
 
 `src/utils/musicSdk/api-source-info.ts` 在 mobile 是**空数组**，`supportQuality` 为空。实际播放依赖**自定义源脚本**：由 `core/init/userApi/` + `core/apiSource.ts` 驱动，脚本在原生 `UserApiModule`（QuickJS）里执行。`api-source.js` 找不到 API 会直接 `throw new Error('Api is not found')`。这点与桌面版差别很大。
+
+从 v1.9.2 起，APK **内置 9 个经验证可用的自定义源脚本**（`src/assets/builtinUserApis.ts`，压缩 base64），首次启动由 `src/utils/builtinUserApi.ts` 用 pako 解压写入 AsyncStorage；带版本号 `@builtin_user_apis_version`，版本变化时清理旧内置源重装，用户自建源不受影响。生成 / 验证 / 更新这套内置源见 `tools/builtin-sources/README.md`。注意这仍属于"自定义源脚本"，不是把官方 SDK 音源（酷我/酷狗等）的播放能力内置进来——后者在 mobile 依旧不可用。
 
 ### 3.8 iOS 是模板壳，不可作为产品构建
 
